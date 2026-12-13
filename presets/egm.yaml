@@ -1,0 +1,81 @@
+schema: egm
+context: |
+  Full EGM. Work from the implementation repository root in openspec/changes/<change>.
+  Use only the trusted, installed openspec-schema-egm CLI. Before any fingerprint or
+  verify command, require openspec-schema-egm --version to return exactly 2.0.0.
+  Never download a replacement. Stop on missing tools, version mismatch, command
+  failure, lifecycleError or missing expected hooks. Report the problem before further edits.
+
+rules:
+  proposal:
+    - Identify the affected capabilities and the cost of doing nothing.
+  specs:
+    - Require real deltas with observable scenarios. Full never skips specs.
+  design:
+    - Include the Git base, exact implementation and test paths, and ordered verifiable tasks in egm-plan.
+  review:
+    - Record all ten isolated lenses per round. Require two consecutive clean rounds on the current inputs before requesting human approval.
+  tasks:
+    - Run openspec-schema-egm --version and require 2.0.0, then run openspec-schema-egm verify <change> --phase review. Stop on failure before writing tasks.md.
+    - Copy each reviewed task exactly once, in order, as an unchecked task.
+
+operations:
+  apply:
+    guidance:
+      - Work only within the approved paths. Run each task's check before marking it complete and retain the actual result.
+      - If the plan must change, stop for fresh review and approval before resuming.
+  archive:
+    guidance:
+      - Require current independent drift evidence and a passing archive check before syncing specs or moving the change.
+      - Resolve conflicting deltas with the human and report any skipped sync.
+
+lifecycle:
+  actions:
+    egm-preflight:
+      title: Check Full review capabilities
+      instructions: |
+        Check active changes for overlap and confirm local Git, repository access,
+        command execution and fresh, read-only reviewers with scoped artifact access.
+        Require the trusted installed openspec-schema-egm --version to report 2.0.0.
+        Stop on conflicts, missing capabilities or errors. Never substitute self-review.
+    egm-scope:
+      title: Establish review scope
+      instructions: |
+        Confirm the new local change has preset egm, no schema selector and no spec skip.
+        Identify affected baseline specs and the clean pre-implementation Git commit
+        for the plan. Stop on mismatch or uncertainty before drafting artifacts.
+    egm-before-apply:
+      title: Check approval, tasks and Git scope
+      instructions: |
+        Require installed openspec-schema-egm --version to report 2.0.0, then run
+        openspec-schema-egm verify <change> --phase apply before starting or resuming.
+        Stop before any implementation edit on mismatch or error.
+    egm-drift:
+      title: Check implementation against the approved plan
+      instructions: |
+        Even on replay, require installed openspec-schema-egm --version to report 2.0.0,
+        then run openspec-schema-egm verify <change> --phase apply. Stop on failure.
+        Have a fresh independent reviewer compare the current diff and passing task
+        results with every requirement, scenario and design decision. Record the
+        comparison and per-task results in drift.json for the current reviewDigest.
+        Stop on drift, missing evidence or errors. Never reuse a stale verdict.
+    egm-before-archive:
+      title: Validate delivery before syncing specs
+      instructions: |
+        Require installed openspec-schema-egm --version to report 2.0.0, then run
+        openspec-schema-egm verify <change> --phase archive and
+        openspec validate <change> --type change --strict. Stop on any mismatch,
+        stale implementation evidence or error before syncing or moving anything.
+    egm-audit:
+      title: Compare the resulting baseline with the archived deltas
+      instructions: |
+        Read the archived deltas and compare them to the affected living specs.
+        Report the archive path and any skipped sync or discrepancy. Stop on errors;
+        do not rewrite the baseline without human direction.
+  triggers:
+    - { on: change.create.before, action: egm-preflight, mode: auto }
+    - { on: change.create.completed, action: egm-scope, mode: auto }
+    - { on: change.apply.before, action: egm-before-apply, mode: auto }
+    - { on: change.apply.completed, action: egm-drift, mode: auto }
+    - { on: change.archive.before, action: egm-before-archive, mode: auto }
+    - { on: change.archive.completed, action: egm-audit, mode: suggest }

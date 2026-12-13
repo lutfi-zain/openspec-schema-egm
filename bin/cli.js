@@ -1,77 +1,59 @@
 #!/usr/bin/env node
 
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
-import process from 'node:process';
-import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
+import pkg from '../package.json' with { type: 'json' };
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const packageRoot = path.resolve(__dirname, '..');
+const usage = `Usage: openspec-schema-egm [--global | -g] [--force]
+       openspec-schema-egm --version
+       openspec-schema-egm --help
+       openspec-schema-egm fingerprint <change> [--json]
+       openspec-schema-egm verify <change> [--phase review|apply|archive] [--json]
+
+No arguments installs the standalone schema in openspec/schemas/egm.
+Use --global for the OpenSpec user data directory. --force replaces the entire
+existing egm directory, including local edits. Before running review commands,
+check --version against the required version (${pkg.version}). The default phase is apply.`;
+
+async function main(args) {
+  const [command, ...rest] = args;
+  if (args.length === 1) {
+    if (command === '--version' || command === '-v') return console.log(pkg.version);
+    if (command === '--help' || command === '-h') return console.log(usage);
+  }
+
+  if (args.every((arg) => ['-g', '--global', '--force'].includes(arg))) {
+    const { install } = await import('../src/install.js');
+    return install({
+      global: args.includes('-g') || args.includes('--global'),
+      force: args.includes('--force'),
+    });
+  }
+
+  if (command !== 'fingerprint' && command !== 'verify') throw new Error(usage);
+  const options = { json: { type: 'boolean' } };
+  if (command === 'verify') options.phase = { type: 'string', multiple: true };
+  const { values, positionals } = parseArgs({ args: rest, options, allowPositionals: true });
+  if (positionals.length !== 1) throw new Error(`${command} requires exactly one change name`);
+  const [phase = 'apply'] = values.phase ?? [];
+  if (values.phase?.length > 1 || !['review', 'apply', 'archive'].includes(phase)) {
+    throw new Error('Expected one --phase: review, apply or archive');
+  }
+
+  const { run } = await import('../src/verify.js');
+  const result = run(command, positionals[0], phase);
+  if (values.json) return console.log(JSON.stringify(result));
+  console.log(
+    `${result.change} (${result.mode}): ${command === 'verify' ? `${phase} verified` : 'fingerprint'}`,
+  );
+  console.log(`digest: ${result.digest}`);
+  if (result.reviewDigest) console.log(`reviewDigest: ${result.reviewDigest}`);
+}
 
 const args = process.argv.slice(2);
-const isGlobal = args.includes('-g') || args.includes('--global');
-const isHelp = args.includes('-h') || args.includes('--help');
-
-console.log('\x1b[36m\x1b[1m');
-console.log('   ____                   ____                    ______ _____ __  __ ');
-console.log('  / __ \\____  ___  ____  / ___/____  ___  _____  / ____// ____//  |/  / ');
-console.log(' / / / / __ \\/ _ \\/ __ \\ \\__ \\/ __ \\/ _ \\/ ___/ / __/  / / __ / /|_/ /  ');
-console.log('/ /_/ / /_/ /  __/ / / /___/ / /_/ /  __/ /__  / /___ / /_/ // /  / /   ');
-console.log('\\____/ .___/\\___/_/ /_//____/ .___/\\___/\\___/ /_____/ \\____//_/  /_/    ');
-console.log('    /_/                    /_/                                          ');
-console.log('\x1b[0m');
-console.log('\x1b[1mOpenSpec EGM Schema Installer\x1b[0m (Google Elephant-Goldfish Model for OpenSpec)\n');
-
-if (isHelp) {
-  console.log('Usage:');
-  console.log('  npx openspec-schema-egm          Install schema to current project (openspec/schemas/egm)');
-  console.log('  npx openspec-schema-egm -g       Install schema globally for all projects on this machine');
-  console.log('  npx openspec-schema-egm --help   Show this help message\n');
-  process.exit(0);
-}
-
-// Determine target directory
-let targetDir;
-if (isGlobal) {
-  const isWin = process.platform === 'win32';
-  const baseDir = isWin
-    ? process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')
-    : process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
-  targetDir = path.join(baseDir, 'openspec', 'schemas', 'egm');
-} else {
-  targetDir = path.resolve(process.cwd(), 'openspec', 'schemas', 'egm');
-}
-
-console.log(`Target directory: \x1b[36m${targetDir}\x1b[0m`);
-fs.mkdirSync(path.join(targetDir, 'templates'), { recursive: true });
-
-// Copy schema.yaml
-const schemaSrc = path.join(packageRoot, 'schema.yaml');
-fs.copyFileSync(schemaSrc, path.join(targetDir, 'schema.yaml'));
-
-// Copy templates
-const templatesSrcDir = path.join(packageRoot, 'templates');
-const templateFiles = fs.readdirSync(templatesSrcDir);
-for (const file of templateFiles) {
-  fs.copyFileSync(path.join(templatesSrcDir, file), path.join(targetDir, 'templates', file));
-}
-
-console.log('\x1b[32m✓ Schema and templates successfully installed!\x1b[0m\n');
-
-// Optional openspec validation check
 try {
-  execSync('openspec schema validate egm', { stdio: 'ignore' });
-  console.log('\x1b[32m✓ Verified: OpenSpec CLI successfully recognizes schema "egm"\x1b[0m\n');
-} catch {
-  // Silent fallback if openspec is not yet in current cwd or path
+  await main(args);
+} catch (error) {
+  process.exitCode = 1;
+  if (args.includes('--json')) console.log(JSON.stringify({ ok: false, error: error.message }));
+  else console.error(`Error: ${error.message}`);
 }
-
-console.log('\x1b[1mQuickstart Usage:\x1b[0m');
-console.log('  1. Start a new change using EGM workflow:');
-console.log('     \x1b[36mopenspec new change <feature-name> --schema egm\x1b[0m');
-console.log('  2. Or set EGM as default schema in \x1b[36mopenspec/config.yaml\x1b[0m:');
-console.log('     \x1b[36mschema: egm\x1b[0m\n');
-console.log('\x1b[32m\x1b[1mHappy Spec-Driven Engineering! 🚀\x1b[0m\n');

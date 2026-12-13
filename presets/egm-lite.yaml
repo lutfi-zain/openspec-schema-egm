@@ -1,0 +1,86 @@
+schema: egm
+context: |
+  EGM Lite requires explicit selection for small, low-risk fixes or refactors.
+  Work from the implementation repository root in openspec/changes/<change>.
+  Use only the trusted, installed openspec-schema-egm CLI. Before any fingerprint or
+  verify command, require openspec-schema-egm --version to return exactly 2.0.0.
+  Never download a replacement. Stop on missing tools, version mismatch, command
+  failure, lifecycleError or missing expected hooks. Report the problem before further edits.
+
+rules:
+  proposal:
+    - Explain why the risk is bounded, what changes for users and how to undo it.
+  specs:
+    - Include deltas for changed behavior. Only behavior-neutral work may set 'skip_specs' to true in .openspec.yaml with no files under specs/.
+  design:
+    - Keep the decision record brief but include the Git base, exact paths and ordered verifiable tasks in egm-plan.
+  review:
+    - Record one isolated focused reviewer per round. Require a clean final round on current inputs before requesting human approval.
+  tasks:
+    - Run openspec-schema-egm --version and require 2.0.0, then run openspec-schema-egm verify <change> --phase review. Stop on failure before writing tasks.md.
+    - Keep task tracking. Copy each reviewed task exactly once, in order, as an unchecked task.
+
+operations:
+  apply:
+    guidance:
+      - Work only within the approved paths. Run each task's check before marking it complete and retain the actual result.
+      - Stop for fresh review and approval if the plan changes. Switch to Full if the risk grows.
+  archive:
+    guidance:
+      - Require current independent drift evidence and a passing archive check before syncing specs or moving the change.
+      - Sync behavioral deltas. For an intentional spec skip, leave the baseline unchanged.
+
+lifecycle:
+  actions:
+    egm-lite-preflight:
+      title: Check risk and independent review capabilities
+      instructions: |
+        Confirm explicit Lite selection, check active changes for overlap and stop
+        for Full on uncertainty, migrations, public APIs, authentication, financial
+        logic or irreversible operations. Confirm local Git, repository access,
+        command execution and a fresh, read-only reviewer with scoped access.
+        Require the trusted installed openspec-schema-egm --version to report 2.0.0.
+        Stop on conflicts, missing capabilities or errors. Never substitute self-review.
+    egm-lite-scope:
+      title: Determine whether behavior changes
+      instructions: |
+        Confirm the new local change has preset egm-lite and no schema selector.
+        Identify the clean pre-implementation Git commit and affected baseline specs.
+        For behavior-neutral work only, record skip_specs: true in .openspec.yaml
+        and omit specs/. Otherwise require deltas. Stop on mismatch or uncertainty.
+    egm-lite-before-apply:
+      title: Check approval, tasks and Git scope
+      instructions: |
+        Confirm the work still qualifies for Lite. Require installed
+        openspec-schema-egm --version to report 2.0.0, then run
+        openspec-schema-egm verify <change> --phase apply before starting or resuming.
+        Stop before any implementation edit on increased risk, mismatch or error.
+    egm-lite-drift:
+      title: Check the focused change and task results
+      instructions: |
+        Even on replay, require installed openspec-schema-egm --version to report 2.0.0,
+        then run openspec-schema-egm verify <change> --phase apply. Stop on failure.
+        Have a fresh independent reviewer compare the current diff and passing task
+        results with the approved design and scenarios, or confirm unchanged behavior
+        if specs were skipped. Record the comparison and per-task results in drift.json
+        for the current reviewDigest. Stop on drift, missing evidence or errors.
+    egm-lite-before-archive:
+      title: Validate Lite delivery before archive
+      instructions: |
+        Require installed openspec-schema-egm --version to report 2.0.0, then run
+        openspec-schema-egm verify <change> --phase archive and
+        openspec validate <change> --type change --strict. Stop on any mismatch,
+        stale implementation evidence or error before syncing or moving anything.
+    egm-lite-audit:
+      title: Check the resulting baseline for unintended changes
+      instructions: |
+        Compare the affected living specs with the archived deltas, or confirm
+        no baseline edits for a spec skip. Report the archive path and discrepancies.
+        Stop on errors; do not rewrite the baseline without human direction.
+  triggers:
+    - { on: change.create.before, action: egm-lite-preflight, mode: auto }
+    - { on: change.create.completed, action: egm-lite-scope, mode: auto }
+    - { on: change.apply.before, action: egm-lite-before-apply, mode: auto }
+    - { on: change.apply.completed, action: egm-lite-drift, mode: auto }
+    - { on: change.archive.before, action: egm-lite-before-archive, mode: auto }
+    - { on: change.archive.completed, action: egm-lite-audit, mode: suggest }

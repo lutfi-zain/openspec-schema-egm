@@ -1,8 +1,13 @@
 {
   "name": "openspec-schema-egm",
-  "version": "1.0.1",
-  "description": "Google Elephant-Goldfish Model (EGM) Spec-Driven Development Schema for OpenSpec",
-  "main": "bin/cli.js",
+  "version": "2.0.0",
+  "description": "Elephant-Goldfish Model (EGM) schema, presets and review verifier for OpenSpec",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
   "bin": {
     "openspec-schema-egm": "bin/cli.js",
     "openspec-egm": "bin/cli.js"
@@ -10,14 +15,18 @@
   "type": "module",
   "files": [
     "bin",
-    "templates",
-    "schema.yaml",
+    "src",
+    "schemas",
+    "presets",
+    "assets",
     "install.sh",
+    "RESEARCH.md",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node bin/cli.js --help"
+    "test": "node --test tests/*.test.js",
+    "test:compat": "node --test tests/compat.js"
   },
   "repository": {
     "type": "git",

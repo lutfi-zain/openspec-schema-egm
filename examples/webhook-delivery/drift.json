@@ -1,0 +1,10 @@
+{
+  "reviewDigest": "$REVIEW_DIGEST",
+  "reviewer": "Synthetic drift reviewer",
+  "isolated": true,
+  "verdict": "pass",
+  "evidence": "Synthetic comparison: delivery.mjs returns the second send directly, so even two 503s end after two attempts. Other statuses return immediately and neither send catches transport errors. check.mjs covers all four scenarios, including event identity.",
+  "checks": {
+    "1.1": "node check.mjs passed: retry, retry limit, other statuses and transport errors"
+  }
+}

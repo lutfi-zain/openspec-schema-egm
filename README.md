@@ -1,214 +1,197 @@
-# OpenSpec EGM schema: Google Elephant-Goldfish Model for OpenSpec
+# OpenSpec × Elephant-Goldfish Model
 
 <p align="center">
   <a href="https://github.com/lutfi-zain/openspec-schema-egm"><img src="assets/readme-header.svg" width="680" alt="OpenSpec × Elephant-Goldfish Model"></a>
 </p>
 
-<p align="center">
-  Design with an Elephant. Review with a Goldfish. Compound with OpenSpec.
-</p>
+OpenSpec checks that `review.md` exists. This project checks what it records before you turn a design into implementation tasks. The author (Elephant) plans with project context. Fresh reviewers (Goldfish) challenge the plan, and a human decides whether to approve it.
 
-<p align="center">
-  <a href="https://github.com/lutfi-zain/openspec-schema-egm/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg?style=flat-square" alt="License"></a>
-  <a href="https://www.npmjs.com/package/openspec-schema-egm"><img src="https://img.shields.io/npm/v/openspec-schema-egm.svg?style=flat-square&color=cb3837" alt="npm version"></a>
-  <a href="https://github.com/Fission-AI/openspec"><img src="https://img.shields.io/badge/OpenSpec-≥1.16.1-purple.svg?style=flat-square" alt="OpenSpec Version"></a>
-  <a href="https://github.com/google/elephant-goldfish-model"><img src="https://img.shields.io/badge/Google-EGM--v0.1.1-amber.svg?style=flat-square" alt="Google EGM"></a>
-</p>
+**This checkout targets 2.0.0, not a published release.** See the [webhook example](examples/webhook-delivery/) and [research and review decisions](RESEARCH.md).
 
-<br>
+## Start with the OpenSpec router
 
-`openspec-schema-egm` brings Google's [Elephant-Goldfish Model (EGM)](https://github.com/google/elephant-goldfish-model) into [OpenSpec](https://github.com/Fission-AI/openspec).
-
-It pairs deep-context spec drafting with fresh-context adversarial reviewers to catch architectural blind spots before code gets written, then uses OpenSpec's 3-way AST merge to keep your living specifications in sync as you ship changes.
-
----
-
-## Why this exists
-
-When an AI coding agent plans and implements a feature in the same conversation, it tends to rubber-stamp its own ideas. It creates a proposal, writes a design doc, and confirms everything looks great because it is grading its own homework. Sneaky issues like route collisions, database lock timeouts, or missing parameter validation slip right past into production code.
-
-Google's Elephant-Goldfish Model (EGM) tackled this on the design side:
-- The Elephant: An agent with full project context explores the problem and drafts the specification.
-- The Goldfish: Stateless subagent reviewers with zero conversation history evaluate the draft against strict rubrics without conversational bias.
-- The human engineer: Resolves trade-offs and approves the plan.
-
-EGM by itself stops at static Markdown files in `docs/designs/`. Once the feature is built, those documents begin rotting.
-
-OpenSpec solves the living maintenance side: it breaks changes into delta specs and task checklists, then uses an atomic 3-way AST merge (`specs-apply.ts`) to compound those deltas directly into your repository's living baseline specs (`openspec/specs/**`).
-
-This schema combines both. You get fresh-context review gauntlets before writing code, and automated living spec updates when you finish.
-
----
-
-## How it works
-
-The workflow runs as a 5-node directed acyclic graph (DAG):
-
-```mermaid
-graph TD
-    classDef elephant fill:#2563eb,stroke:#1d4ed8,stroke-width:2px,color:#fff;
-    classDef goldfish fill:#d97706,stroke:#b45309,stroke-width:2px,color:#fff;
-    classDef openspec fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#fff;
-
-    P[proposal.md<br/>The Elephant Ideator<br/>6-Lens Shootdown Brief]:::elephant --> S[specs/**/*.md<br/>Normative SDD Contract<br/>SHALL/MUST & Scenarios]:::openspec
-    P --> D[design.md<br/>Technical Architecture<br/>Heilmeier & Zero-Decision Split]:::elephant
-    S --> R[review.md<br/>The Goldfish Gauntlet<br/>5-Stage Stateless Swarm & Triage]:::goldfish
-    D --> R
-    R --> T[tasks.md<br/>TDD Implementation Checklist<br/>Co-located Tests & File Allowlist]:::openspec
-    T --> AP[openspec apply<br/>Tracked Code Execution<br/>Bounded by Design Allowlist]:::openspec
-    AP --> AR[openspec archive<br/>3-Way AST Compounding<br/>Merge into Living Specs]:::openspec
-```
-
-### Stage breakdown
-
-| Artifact | Output target | Role and process |
-| :--- | :--- | :--- |
-| `proposal` | `proposal.md` | Elephant Ideation: Interactive problem exploration across 6 lenses (Contrarian/YAGNI, Cost & Token Economics, UX & Ergonomics, Migration & Compatibility, Observability, and Long-Term Tech Debt). Enforces one question at a time and zero flattery. |
-| `specs` | `specs/**/*.md` | Normative Contract (WHAT): Capability deltas (`ADDED`, `MODIFIED`, `REMOVED`, `RENAMED`) with SHALL/MUST requirements and WHEN/THEN scenarios. |
-| `design` | `design.md` | Technical Architecture (HOW): Answers the 8 Heilmeier questions and sets the semantic split header `## Detailed Implementation Plan` separating high-altitude design from code-level execution. Enforces a strict File Allowlist and the Zero-Decision Rule. |
-| `review` | `review.md` | The Goldfish Gauntlet: Dispatches isolated, zero-context reviewers across 5 stages (Initial Zoom-Out, Comprehension Paraphrase, Design Critique, Intermediate Zoom-Out, and Implementation Readiness). Triages findings with 4-way disposition (`PROPOSE FIX`, `CONTEST`, `ESCALATE`, `DECLINE`) and requires 2 clean rounds before tasks unlock. |
-| `tasks` | `tasks.md` | Implementation Tasks: Checkbox list (`- [ ]`) generated only after verified review approval. Requires co-located unit tests for each task group. |
-
----
-
-## The 5-stage goldfish review gauntlet
-
-During the `review` phase, review subagents run in isolated, zero-context sessions (`omitClaudeMd: true` or `fork_turns: 'none'`) with no chat history. They evaluate the proposal, specs, and design against cold standards:
+After [setup](#setup), send this to your coding agent, not your shell:
 
 ```text
-├── Stage 1: Initial Zoom-Out Review
-│   └── Tests simplicity, YAGNI, and existing codebase or library reuse.
-├── Stage 2: Naive Reader Comprehension Test
-│   └── Mandatory 2-heading paraphrase ("What this system does" and "How this system works") before any critique.
-├── Stage 3: Design Critique & TRIZ Inventive Catalyst
-│   └── Evaluates scale, failure modes, concurrency, security, and resolves architectural contradictions without compromise (TRIZ software patterns).
-├── Stage 4: Intermediate Zoom-Out Review
-│   └── Audits documents for defensive bloat or over-engineering introduced during earlier fixes.
-└── Stage 5: Implementation Readiness Test
-    └── Audits the Detailed Implementation Plan against the Zero-Decision Rule and strict File Allowlist.
+/openspec Propose add-webhook-delivery with --preset egm. Review the design
+in fresh sessions. Show me the findings and reviewDigest. Stop before tasks.
 ```
 
-Findings are triaged into Blocker, Major, and Nit categories, with a mandatory signoff of zero Blockers and zero Majors before moving to tasks.
+After you approve that exact record, ask separately to apply, then to archive:
 
----
-
-## Practical test results
-
-To see how this works in practice, we ran a side-by-side test building a full-stack Todo PWA (Svelte 5, Hono, SQLite) using three workflows with the exact same initial prompt:
-
-| Workflow | Review method | Pre-code blockers caught | Automated tests passed | Living spec status |
-| :--- | :---: | :---: | :---: | :---: |
-| OpenSpec Standard | Self-Review (In-thread) | 0 (Missed) | 7/7 | Compounded |
-| Google EGM Standard | Goldfish Review | 4 Blockers, 5 Majors | 16/16 | Static Markdown |
-| OpenSpec EGM (This Schema) | True Zero-Context Goldfish | 2 Blockers, 4 Majors | 17/17 | Compounded via 3-way AST merge |
-
-Standard OpenSpec completed quickly, but its self-review completely missed a route collision between a batch delete endpoint and an ID parameter route, as well as SQLite lock timeouts under write load.
-
-The Goldfish review stage in this schema caught both issues before any code was written. It forced the agent to add regex parameter constraints (`/:id{\d+}`) and configure proper SQLite WAL pragmas with busy timeouts. Once approved, the changes were archived directly into living specs with 17 passing tests.
-
----
-
-## Installation
-
-### Option 1: Via NPX (fastest)
-Run in your project root to copy the schema into `openspec/schemas/egm`:
-
-```bash
-npx openspec-schema-egm
+```text
+/openspec Verify my approval for add-webhook-delivery, generate the reviewed tasks,
+apply them and get an independent drift review. Stop before archive.
 ```
 
-Or install globally for all projects on your machine:
-```bash
-npx openspec-schema-egm -g
+```text
+/openspec Check add-webhook-delivery for archive. If the checks pass, sync the
+deltas and archive it. Report the resulting spec changes and archive path.
 ```
 
-### Option 2: One-liner script
+| Choose one | Use for | Review required |
+| --- | --- | --- |
+| `--preset egm` (Full) | Features, migrations, public APIs, authentication, financial logic, irreversible work or uncertain risk | Five stages, ten lenses, two consecutive clean rounds |
+| `--preset egm-lite` | Explicitly chosen small, low-risk fixes or bounded refactors | One focused independent reviewer, one clean final round |
+| `--schema egm` | Standalone Full, **bypassing presets** | Same Full evidence, manual checkpoints |
+
+Both modes require a reviewed plan, human approval, tracked tasks and independent delivery review. Full always requires spec deltas. Lite can omit them **only for unchanged behavior**: set `skip_specs: true` in the change's `.openspec.yaml` before review and leave no files under its `specs/`. Otherwise write deltas. If risk grows, switch to Full and review again.
+
+## Setup
+
+Use Node.js ≥22.20, Git and a project-local `openspec/` in the implementation repository. Run `openspec init` there for a new project or `openspec update` to refresh installed skills after upgrading. Finish and commit setup before choosing the plan's Git base.
+
+| OpenSpec version | Workflow |
+| --- | --- |
+| 1.16.1, 2.0.0 | Standalone schema and manual checks |
+| 2.2.x | Standalone with `/openspec` routing |
+| 2.3.0 | Standalone; project lifecycle actions available |
+| 2.4.1 (recommended) | Standalone or native Full and Lite presets introduced in 2.4 |
+
+Before linking presets, upgrade **everyone**, including agents and CI, to 2.4 or later. Older clients can silently ignore preset links.
+
+### Install the verifier for either workflow
+
+From a trusted checkout of this revision, package and install the CLI:
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/lutfi-zain/openspec-schema-egm/main/install.sh | bash
+npm pack && npm install --global ./openspec-schema-egm-2.0.0.tgz
 ```
 
-### Option 3: Project-level install via degit
+Use that installation on `PATH`. Check the executable's origin first: old installers can interpret even `--version` as an install. Before running any commands below, require `openspec-schema-egm --version` to print exactly `2.0.0`. Stop on missing tools, mismatch or any error. Never let `npx` fetch a verifier on demand.
+
+### Link local presets (OpenSpec 2.4+)
+
+Read [Full](presets/egm.yaml) and [Lite](presets/egm-lite.yaml) before linking. From the target project root, assuming this checkout is a sibling:
+
 ```bash
-npx degit lutfi-zain/openspec-schema-egm openspec/schemas/egm
+openspec preset add egm egm-lite ../openspec-schema-egm
+openspec instructions create --preset egm --json
 ```
----
 
-## Quickstart and usage
+The first linked preset becomes the default. Select explicitly anyway. Local links track live edits and require the same directory layout. For a team, once the reviewed collection is available in Git, replace the folder argument with its trusted repository URL. Review the resolved `sha` and commit `openspec/config.yaml`. Linking a collection does not install its CLI.
 
-### 1. Start a new change
+### Install standalone Full instead
+
+Run `openspec-schema-egm` in the target project to copy [the schema](schemas/egm/) into `openspec/schemas/egm`, or `openspec-schema-egm -g` for all projects on this machine. The shell alternative is `bash install.sh` **from this checkout** for a global schema install. A project copy takes precedence over a global one. A skipped validation is not a pass.
+
 ```bash
+openspec schema which egm
+openspec schema validate egm
 openspec new change add-webhook-delivery --schema egm
 ```
 
-### 2. Follow the workflow
-OpenSpec guides your agent through each stage:
+## Run the checkpoints manually
+
+Use these steps for standalone changes or to supervise the router. Work from the Git root with an active `openspec/changes/<kebab-name>/` directory. If the router hasn't created the preset change, use `openspec new change add-webhook-delivery --preset egm` instead of the standalone creation command.
+
+[Lifecycle actions](https://github.com/Fission-AI/OpenSpec/blob/v2.4.1/docs-lab/customize/lifecycle-actions.md) are instructions to the agent. Direct creation and archive commands do not run them. Check `openspec instructions` JSON for `lifecycleError` or missing expected preset actions even on exit 0. Stop on either. Check for overlapping work and confirm the coordinator can execute commands and dispatch fresh reviewers with read-only access to designated inputs. Read-only access alone does not isolate context.
+
+### 1. Plan and fingerprint
 
 ```bash
-# Phase 1: Upstream Elephant Ideation (6-lens shootdown brief)
-openspec instructions proposal --change add-webhook-delivery
-
-# Phase 2: Normative Delta Specifications (WHAT)
-openspec instructions specs --change add-webhook-delivery
-
-# Phase 3: Technical Architecture & Semantic Split (HOW)
-openspec instructions design --change add-webhook-delivery
-
-# Phase 4: The 5-Stage Goldfish Review Gauntlet
-openspec instructions review --change add-webhook-delivery
-
-# Phase 5: Implementation Tasks Checklist
-openspec instructions tasks --change add-webhook-delivery
-
-# Phase 6: Code Implementation & Test Execution
-openspec apply --change add-webhook-delivery
-
-# Phase 7: Atomic 3-Way AST Merge into Living Baseline Truths
-openspec archive add-webhook-delivery --yes
+change=add-webhook-delivery
+openspec status --change "$change"
+openspec instructions proposal --change "$change"
 ```
 
----
+Follow the instructions to write `proposal.md`, then request `specs` and `design` the same way. Write deltas under `specs/<capability>/spec.md`. In [design.md](schemas/egm/templates/design.md), include one `egm-plan` JSON fence with `base` (the full pre-work commit from `git rev-parse HEAD`), `files` (exact repo-relative paths, including tests, no globs or `openspec/`) and `tasks` (ordered strings such as `1.1 Implement retries; verify: node --test test/retry.js`).
 
-## Project configuration (`openspec/config.yaml`)
+```bash
+openspec-schema-egm fingerprint "$change" --json
+openspec instructions review --change "$change"
+```
 
-To make `egm` your project's default schema and set specific quality rules:
+Use `digest` for the round. It binds the change name and the exact paths and contents of `.openspec.yaml`, proposal, design and all nested delta specs. Recompute it after edits. Use regular files, not symlinks.
+
+### 2. Review, approve, then generate tasks
+
+Follow the [review template](schemas/egm/templates/review.md). Write one `egm-review` JSON fence in `review.md` without approval. Record each isolated reviewer's attempt and evidence, all findings and their resolutions. Retry a failed reviewer once, then stop if still incomplete. Count blockers and majors **before fixes**. Resolve every finding and obtain the required clean rounds on the current digest. Stop for a human on churn or five unsuccessful rounds. A human can restart review, not waive it.
+
+```bash
+openspec-schema-egm fingerprint "$change" --json
+```
+
+Give the human the report and `reviewDigest` from this second fingerprint. It hashes the JSON record without `approval`, preserving field order. Only after an explicit decision, add `approval` with `decision: approved`, `by`, `at` (UTC timestamp), `reference` and that `reviewDigest` in the JSON. Changes to the reviewed record require fresh approval. Both hashes are 64 lowercase hex digits.
+
+```bash
+openspec-schema-egm verify "$change" --phase review
+openspec instructions tasks --change "$change"
+```
+
+Only after success, copy every plan task to `tasks.md` in order as `- [ ] <exact task string>`. Add no other checkboxes.
+
+### 3. Apply and compare
+
+```bash
+openspec-schema-egm verify "$change" --phase apply
+openspec instructions apply --change "$change" --json
+```
+
+`apply` is the verifier's default phase. It adds task parity and Git scope checks. The instructions command prints guidance; you or your agent implement the tasks. Check each `[x]` only after its criterion passes. Have a fresh reviewer compare the final diff with the approved design, specs and scenarios, including unchanged behavior for a spec skip. Record `drift.json` beside `tasks.md` with `reviewDigest`, `reviewer`, `isolated: true`, `verdict: pass`, specific `evidence` and `checks` mapping every task ID to its actual passing result. Repeat after implementation changes.
+
+### 4. Verify in CI before archive
+
+Run independently on the intended revision while the change is still active. Use a trusted, pinned installation and fetch the approved base commit. For Bash:
+
+```bash
+set -euo pipefail
+change=add-webhook-delivery
+test "$(openspec-schema-egm --version)" = 2.0.0
+openspec validate "$change" --type change --strict
+openspec-schema-egm verify "$change" --phase archive --json
+```
+
+Archive adds completed tasks and matching drift evidence. A verifier failure exits nonzero; `--json` reports `ok: false` and `error`. For GitHub Actions, call the [reusable workflow](.github/workflows/verify.yml) once hosted. Replace both `REVIEWED_SHA` values with the same trusted 40-hex commit of this repository. Set the change, phase and event revision in trusted caller configuration.
 
 ```yaml
-schema: egm
-
-context: |
-  Tech Stack: TypeScript, Node.js (>= 22), Svelte 5, Hono, SQLite
-  Architecture: Spec-Driven Development with EGM Zero-Decision Standards
-
-rules:
-  proposal:
-    - Never include internal implementation mechanics; focus 100% on the problem and observable behavior.
-    - Explicitly challenge feature necessity (YAGNI) across all 6 lenses.
-    - One question at a time. Zero flattering adjectives or polite apologies.
-  design:
-    - Strictly design-only scope. You are forbidden from modifying production code.
-    - Always insert the exact dividing header '## Detailed Implementation Plan'.
-    - Address all 8 Heilmeier questions in the architecture section.
-  review:
-    - "Spawn reviewer subagents in isolated zero-context contexts (omitClaudeMd: true, fork_turns: 'none')."
-    - Reviewers must strictly cite file:line references for every identified issue.
-    - Reviewers must not offer praise; start directly with identified blockers and risks.
-  tasks:
-    - Every task must be a checkbox '- [ ] X.Y Task description' with explicit verification commands.
-    - Co-locate unit tests within each task group; never dump tests into a final group.
-
-operations:
-  apply:
-    guidance: |
-      Verify that review.md has zero unresolved Blockers before modifying code.
-      Follow the Target Scope file allowlist from design.md. Do not touch unapproved files.
-  archive:
-    guidance: |
-      Ensure all tasks in tasks.md are checked ([x]).
-      Verify that specs-apply 3-way merge succeeds cleanly without unmerged delta salvage warnings.
+jobs:
+  egm:
+    uses: lutfi-zain/openspec-schema-egm/.github/workflows/verify.yml@REVIEWED_SHA
+    permissions:
+      contents: read
+    with:
+      change: add-webhook-delivery
+      verifier_sha: 'REVIEWED_SHA'
+      phase: archive
 ```
 
----
+After the checks pass, prefer the archive skill. If archiving manually, inspect `openspec instructions archive --change "$change" --json` first, then run `openspec archive "$change"` and inspect the resulting living specs. Resolve conflicts and report any skipped sync. Moving a change does not guarantee spec sync or deployment.
 
-## License
+## What the checks cannot prove
+
+Git scope covers the approved base versus HEAD, staged, unstaged and non-ignored untracked paths, including both rename endpoints. Only known bookkeeping in this active change is exempt. Use a clean, single-purpose checkout. External stores and separate implementation repositories are unsupported. Path checks do not establish semantic correctness or detect unrelated edits inside an allowed file.
+
+The verifier checks record consistency. It cannot authenticate an approver, prove reviewer isolation, run your task checks or establish that the reviewed code still matches a written verdict. Protect approvals outside the change, verify the expected base and mode in CI, run the actual tests and require current independent review on the revision being merged.
+
+## Reproduce the checks
+
+From this checkout's root, use Node.js ≥22.20 and Git. For compatibility tests, put the OpenSpec CLI version you want to test on `PATH` (2.4.1 for preset coverage).
+
+```bash
+npm ci
+npm test
+npm run test:compat
+```
+
+`npm run test:compat` tests one installed OpenSpec version per run. It checks standalone archive and spec sync in a temporary project. On 2.4+ it also inspects preset instructions and Lite spec skipping. It does not execute agent lifecycle actions.
+
+To rerun just the examples included in `npm test`:
+
+```bash
+node --test tests/example.test.js tests/case-study.test.js
+```
+
+The webhook test runs the local verifier through the archive checkpoint and executes `node check.mjs` offline. It does not archive the change or contact a receiver. Its reviews, approval and drift report are **synthetic evidence**. Never reuse them. The case study checks route matching with regular expressions and SQLite locking with local connections. It does not run an HTTP server or measure production concurrency.
+
+## Migrate or roll back
+
+- Back up edited schemas. Use the installer's `--force` only to replace edits intentionally. The schema moved from the repository root to `schemas/egm/`. For a schema-only copy, set `EGM_COMMIT` to a reviewed revision with that layout and run `degit "lutfi-zain/openspec-schema-egm/schemas/egm#${EGM_COMMIT:?}" openspec/schemas/egm`.
+- Linking [presets](https://github.com/Fission-AI/OpenSpec/blob/v2.4.1/docs-lab/customize/presets.md) leaves existing changes on their recorded workflow. To migrate one, replace `schema: egm` in its `.openspec.yaml` with `preset: egm` or an eligible `preset: egm-lite`. Never keep both selectors. Rebuild legacy evidence and repeat review, approval and task checks.
+- `openspec preset update` affects active changes. Review the revision diff and recheck them. To undo an update, restore the previous collection SHA and matching verifier. To unlink, first install standalone Full, replace each affected `preset` with `schema: egm`, restore required deltas and repeat Full review. Only then remove the links from `openspec/config.yaml`.
+
+## Manual Google EGM handoff
+
+This is an independent adaptation of [Google EGM 0.2.0](https://github.com/google/elephant-goldfish-model/tree/v0.2.0). Google's [proposed OpenSpec integration](https://github.com/google/elephant-goldfish-model/blob/68238d8db16af931b23c508c6d03bef6f8f16b07/docs/designs/openspec.md) excludes custom schemas. To use Google's reviewers manually, give fresh sessions the designated inputs for each lens, collect cited reports and map their findings into `review.md`. Same-context comments are advisory. Approval does not transfer; complete this workflow's review and human sign-off.
 
 [Apache-2.0](LICENSE) © 2026 [Lutfi](https://github.com/lutfi-zain)

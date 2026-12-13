@@ -1,0 +1,188 @@
+name: egm
+version: 1
+description: Elephant-Goldfish Model (EGM) workflow for independent review of proposals, delta specs and designs before tracked implementation.
+
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Problem, alternatives, capability boundaries and impact
+    template: proposal.md
+    instruction: |
+      Work from the implementation repository root. Require a project-local
+      openspec/changes/<change> directory (kebab-case name, no symlinks or external store).
+      Read its .openspec.yaml. Require exactly one selector: `schema: egm` or
+      `preset: egm` for Full, `preset: egm-lite` for Lite. Presets need OpenSpec 2.4+.
+      Reserve Lite for bounded low-risk work. Escalate migrations, public API changes,
+      authentication, financial logic and irreversible operations to Full before proceeding.
+
+      As Elephant Ideator, lead with risks, skip praise and apologies, and ask one
+      question at a time. In Full, challenge the proposal through all six lenses in
+      the template. In Lite, keep the proposal brief and cover the relevant risks.
+      State goals and non-goals. Attribute rejected alternatives to the actual decision-maker.
+      Fill `## Why` and `## What Changes` with concrete prose. Mark breaking changes.
+
+      Check `openspec list --specs`, read relevant living specs including scenarios,
+      and check `openspec list` for overlapping changes. List durable capabilities,
+      preserving existing paths and using kebab-case for new segments (e.g. identity/login).
+      Full requires deltas. Only behavior-neutral Lite may omit them: explain why in
+      the proposal and set `skip_specs: true` in .openspec.yaml. Never invent behavior.
+    requires: []
+
+  - id: specs
+    generates: "specs/**/spec.md"
+    description: Observable behavior changes by capability
+    template: spec.md
+    instruction: |
+      Write one change-local `specs/<capability-path>/spec.md` per listed capability.
+      Preserve the entire nested path. Leave living specs untouched. Only behavior-neutral
+      `preset: egm-lite` with `skip_specs: true` may skip this artifact; then create no
+      delta files. Remove that marker before proposing a behavior change.
+
+      For new capabilities start with `## Purpose` (50+ characters), then add requirements.
+      For existing capabilities read `openspec/specs/<capability-path>/spec.md` in full.
+      Keep only applicable operations, using the template's exact headings:
+      - `## ADDED Requirements`: introduce distinct behavior.
+      - `## MODIFIED Requirements`: copy the entire original block, matching the name
+        exactly. Archive replaces it wholesale. Preserve all unaffected text and scenarios.
+        For intentional scenario changes or losses, document the reason and obtain explicit
+        review. Resolve any preservation warning before continuing.
+      - `## REMOVED Requirements`: remove a whole requirement, never a single scenario.
+        Give its exact name, reason and migration path.
+      - `## RENAMED Requirements`: name only. Pair plain `- FROM:` and `- TO:` lines
+        with backticked requirement headings. Do not rename a capability directory.
+
+      For each added or modified `### Requirement: <name>`, state an observable contract
+      with SHALL or MUST and at least one `#### Scenario: <name>` with `- **WHEN**`
+      and `- **THEN**` steps. Keep new descriptions within 500 characters. Put
+      implementation details in design.md.
+    requires:
+      - proposal
+
+  - id: design
+    generates: design.md
+    description: Design decisions and executable plan for review
+    template: design.md
+    instruction: |
+      Plan only. Do not edit implementation files or create tasks.md.
+      Above `## Detailed Implementation Plan` (FeatureRange), explain the architecture,
+      data structures, trade-offs and risks. Full answers all eight Heilmeier questions.
+      Lite (`preset: egm-lite`) may use a short decision record.
+      Below that exact heading (DetailedRange), leave zero decisions or assumptions:
+      verify paths, signatures, dependencies and error handling against the repository.
+      Specify steps and verification in dependency order. Include tests first and any
+      needed documentation within each group. Resolve open choices before review.
+
+      Include exactly one triple-backtick `egm-plan` JSON block in DetailedRange.
+      Use the full lowercase Git commit ID from `git rev-parse HEAD` before implementation
+      as base. List exact repository-relative files including tests, docs and both sides
+      of renames. No patterns, symlinks or openspec/ paths. Give each ordered task a
+      unique numeric ID and the exact form `X.Y Description; verify: criterion`.
+    requires:
+      - proposal
+
+  - id: review
+    generates: review.md
+    description: Independent Goldfish review, resolutions and human approval
+    template: review.md
+    instruction: |
+      Preflight from the implementation repository root. Confirm command execution,
+      repository access and local openspec/changes/<change> artifacts. Require installed
+      `openspec-schema-egm --version` to report exactly 2.0.0 before use. Never auto-download.
+      Stop on missing capabilities, failed commands or lifecycle errors. Confirm each
+      reviewer can read designated inputs in a fresh context without inherited chat,
+      hidden briefings or prior reports. Require read-only reviewers separately:
+      read-only access does not establish isolation. Same-context critique is advisory only.
+
+      Run `openspec validate <change> --strict` and `openspec-schema-egm fingerprint <change> --json`
+      before each round. Freeze .openspec.yaml, proposal, all deltas and design for the
+      entire round. Record the returned digest and mode. Dispatch a fresh reviewer per lens
+      and attempt. Each returns specific observations even if clean. Require a path with
+      line or quoted heading, failure mechanism and impact for findings. Retry a failed or
+      missing reviewer once. After a second failure record incomplete and stop.
+
+      Full: run all five stages each round. Use proposal, deltas and FeatureRange for
+      stages 1, 3 and 4; give stage 5 the whole package.
+      1. In parallel, `zoom-out` tests need, simplicity, reuse and YAGNI;
+         `inventive-catalyst` uses TRIZ to challenge trade-offs and resolve contradictions.
+      2. Dispatch `comprehension` directly with only design.md and its rubric. No other
+         artifacts, repository tools or summaries. First paraphrase the design, then
+         identify ambiguities and missing context a new reader would encounter.
+      3. `design` challenges scale, concurrency, security and failure recovery;
+         `structural` checks interfaces, dependencies and requirement consistency;
+         `style` flags vague terms, duplication and misleading examples.
+      4. `intermediate-zoom-out` checks for defensive bloat and unnecessary complexity.
+         As orchestrator compare its observations to saved initial findings and earlier fixes.
+      5. `implementation-readiness` checks DetailedRange for zero decisions, traceability
+         and test coverage; `codebase-details` verifies paths, APIs and assumptions against
+         the repository; `readiness-style` checks step order, wording and reproducible checks.
+      Lite: dispatch only `focused` to compare the whole package with the codebase,
+      challenge scope and risk, and check behavior, regression coverage and plan feasibility.
+      If deltas were skipped, confirm behavior stays unchanged.
+
+      Record sequential rounds starting at 1 in one `egm-review` JSON fence in review.md.
+      Capture every lens, attempt, isolation, completion and evidence. Deduplicate by cause,
+      distinguishing settled issues from new ones. Give each finding a unique ID, lens,
+      evidence and severity: blocker (unsafe or infeasible), major (material gap), nit (minor).
+      Count before fixes: any blocker or major makes that round dirty even if resolved.
+      Record a disposition and resolution evidence for each finding: PROPOSE FIX (apply
+      accepted artifact edits), CONTEST (cite counterevidence), ESCALATE (await a human
+      decision), or DECLINE (nit only, explain why). Never edit implementation files.
+
+      Resolve all findings across all rounds. Require the last two consecutive complete
+      rounds clean on the current digest for Full, the last one for Lite. Any input edit
+      resets the clean streak. Keep prior rounds. On churn (repeated reversals or fixes
+      reopening settled issues) or five rounds without convergence, stop for a human.
+      Preserve the failed history. A human can authorize a restart, never waive the gate.
+
+      After convergence run `openspec-schema-egm fingerprint <change> --json` again without
+      approval. Confirm the digest and present the report and reviewDigest for explicit
+      human approval. Only then append approval with decision, human name, UTC timestamp,
+      decision reference and that reviewDigest. Re-review changed inputs and renew approval
+      for any changed record. Run `openspec-schema-egm verify <change> --phase review`.
+      This checks record consistency, not identity or actual isolation.
+    requires:
+      - specs
+      - design
+
+  - id: tasks
+    generates: tasks.md
+    description: Tracked copy of the approved task sequence
+    template: tasks.md
+    instruction: |
+      From the repository root require installed `openspec-schema-egm --version` to
+      report exactly 2.0.0. Never auto-download. Before writing tasks.md, run
+      `openspec-schema-egm verify <change> --phase review`. Stop on any error.
+      File presence alone does not establish approval.
+      Copy every egm-plan task verbatim in order as `- [ ] X.Y Description; verify: criterion`
+      under numbered headings. No other checkboxes. If work is missing, return to design
+      and review rather than changing the checklist independently.
+    requires:
+      - review
+
+apply:
+  requires:
+    - tasks
+  tracks: tasks.md
+  instruction: |
+    From the implementation repository root require installed `openspec-schema-egm --version`
+    to report exactly 2.0.0 before use. Never auto-download. Stop on any missing tool,
+    failed check or lifecycle error. Before implementation or resuming work, run
+    `openspec-schema-egm verify <change> --phase apply` for approval, task parity and
+    Git scope. Account for committed changes since base, staged, unstaged and untracked
+    paths including both rename endpoints. Only this change's known planning files are exempt.
+
+    Work in checklist order within the reviewed file list. Write a failing test for
+    each behavior, implement, then refactor. Run each criterion and record the actual
+    passing result before marking `- [x]`. Return scope or plan changes to review.
+
+    After implementation, have a fresh isolated read-only reviewer compare the actual
+    diff and tests with approved requirements, scenarios and design. For Lite target
+    the affected behavior, including the no-change claim if specs were skipped. Resolve
+    drift and repeat the comparison after any implementation edits. On a pass write
+    openspec/changes/<change>/drift.json with the approved `reviewDigest`, `reviewer`
+    name, `isolated: true`, `verdict: "pass"`, concrete semantic comparison `evidence`
+    and `checks` mapping every task ID to its actual passing result.
+
+    Before archive or syncing living specs, require all tasks checked and rerun
+    `openspec validate <change> --strict` and `openspec-schema-egm verify <change> --phase archive`.
+    Only proceed if both pass. Inspect the resulting living specs for lost scenarios.

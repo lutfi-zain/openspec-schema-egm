@@ -1,5 +1,5 @@
 # Spec Delta: [Capability Name]
-<!-- CRITICAL: OpenSpec >= 1.16.1 strictly enforces the 4 canonical section headers below. Any non-standard header fails validation with a fatal error. -->
+<!-- Keep only applicable sections. For a new capability use Purpose and ADDED Requirements. -->
 
 ## Purpose
 
@@ -19,7 +19,7 @@ The system SHALL [concise observable behavior, input/output contract, or constra
 
 ## MODIFIED Requirements
 
-<!-- Existing requirements whose behavior is changing. Copy the ENTIRE requirement block from living specs, edit, and keep all scenarios intact. -->
+<!-- Copy the full living requirement, including every scenario. Preserve its name and all unaffected content. Review intentional scenario changes explicitly. -->
 
 ### Requirement: [Existing Requirement Name]
 The system SHALL [updated normative behavior].
@@ -30,14 +30,14 @@ The system SHALL [updated normative behavior].
 
 ## REMOVED Requirements
 
-<!-- Requirements being deprecated or removed. Must provide explicit Reason and Migration. -->
+<!-- Remove a whole requirement only. A scenario change belongs in the full MODIFIED block. -->
 
-### Requirement: [Deprecated Requirement Name]
-* **Reason:** [Why this behavior is being removed or replaced]
-* **Migration:** [Exact instructions on alternative API, endpoint, or behavior]
+### Requirement: [Exact existing requirement name]
+**Reason**: [Why this requirement is being removed]
+**Migration**: [How consumers should transition]
 
 ## RENAMED Requirements
 
 <!-- Header renames only without behavioral modification. -->
-* **FROM:** `### Requirement: [Old Name]`
-* **TO:** `### Requirement: [New Name]`
+- FROM: `### Requirement: [Old Name]`
+- TO: `### Requirement: [New Name]`

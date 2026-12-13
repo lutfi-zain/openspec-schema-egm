@@ -1,0 +1,61 @@
+name: EGM consumer gate
+
+on:
+  workflow_call:
+    inputs:
+      change:
+        description: Active change name selected by the trusted caller
+        required: true
+        type: string
+      verifier_sha:
+        description: Reviewed commit of lutfi-zain/openspec-schema-egm, pinned by the caller
+        required: true
+        type: string
+      phase:
+        description: 'Verification phase: review, apply or archive'
+        default: archive
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a pinned verifier and explicit change
+        env:
+          SHA: ${{ inputs.verifier_sha }}
+          CHANGE: ${{ inputs.change }}
+          PHASE: ${{ inputs.phase }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$CHANGE" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          [[ "$PHASE" =~ ^(review|apply|archive)$ ]]
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.x'
+          package-manager-cache: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: lutfi-zain/openspec-schema-egm
+          ref: ${{ inputs.verifier_sha }}
+          path: verifier
+          persist-credentials: false
+      - name: Install the trusted verifier before checking out the consumer
+        working-directory: verifier
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          [[ "$(node bin/cli.js --version)" == 2.0.0 ]]
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: consumer
+          fetch-depth: 0
+          persist-credentials: false
+      # The consumer supplies data only. Never install its dependencies or run its tasks.
+      - name: Check EGM records independently of agent lifecycle actions
+        working-directory: consumer
+        env:
+          CHANGE: ${{ inputs.change }}
+          PHASE: ${{ inputs.phase }}
+        run: node ../verifier/bin/cli.js verify "$CHANGE" --phase "$PHASE" --json
