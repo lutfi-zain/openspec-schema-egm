@@ -6,7 +6,7 @@
 
 OpenSpec checks that `review.md` exists. This project checks what it records before you turn a design into implementation tasks. The author (Elephant) plans with project context. Fresh reviewers (Goldfish) challenge the plan, and a human decides whether to approve it.
 
-**This checkout targets 2.0.0, not a published release.** See the [webhook example](examples/webhook-delivery/) and [research and review decisions](RESEARCH.md).
+These instructions target `openspec-schema-egm@2.0.0`. See the [webhook example](https://github.com/lutfi-zain/openspec-schema-egm/tree/main/examples/webhook-delivery) and [research and review decisions](RESEARCH.md).
 
 ## Start with the OpenSpec router
 
@@ -52,7 +52,13 @@ Before linking presets, upgrade **everyone**, including agents and CI, to 2.4 or
 
 ### Install the verifier for either workflow
 
-From a trusted checkout of this revision, package and install the CLI:
+Install the exact version from npm:
+
+```bash
+npm install --global openspec-schema-egm@2.0.0
+```
+
+Alternatively, from a trusted checkout of this revision:
 
 ```bash
 npm pack && npm install --global ./openspec-schema-egm-2.0.0.tgz
