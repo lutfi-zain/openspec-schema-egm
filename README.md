@@ -8,16 +8,93 @@ OpenSpec checks that `review.md` exists. This project checks what it records bef
 
 These instructions target `openspec-schema-egm@2.0.0`. See the [webhook example](https://github.com/lutfi-zain/openspec-schema-egm/tree/main/examples/webhook-delivery) and [research and review decisions](RESEARCH.md).
 
-## Start with the OpenSpec router
+## Quick start
 
-After [setup](#setup), send this to your coding agent, not your shell:
+Choose [a new project](#a-new-project) or [an existing project](#an-existing-project-brownfield). Run the commands in your terminal, in the project you want to build. You don't need to clone this repository.
 
-```text
-/openspec Propose add-webhook-delivery with --preset egm. Review the design
-in fresh sessions. Show me the findings and reviewDigest. Stop before tasks.
+### Install the tools once
+
+You need Git, Node.js 22.20 or newer, npm, and a coding agent that can run commands and start independent read-only reviewers. OpenSpec manages planning files. The EGM CLI checks review evidence. Installing the CLIs alone does **not** configure your project.
+
+```bash
+git --version
+node --version
+npm install --global @fission-ai/openspec@2.4.1 openspec-schema-egm@2.0.0
+openspec --version
+openspec-schema-egm --version
 ```
 
-After you approve that exact record, ask separately to apply, then to archive:
+Expect `2.4.1` and `2.0.0`, respectively. If your team pins another OpenSpec version, check [compatibility](#setup) before upgrading. Everyone using presets, including CI, needs OpenSpec 2.4+. If you can't upgrade, use [standalone Full](#install-standalone-full-instead).
+
+### A new project
+
+This example starts an empty Git repository. OpenSpec sets up planning and agent skills; it does not create application code. Replace `codex` with your agent's ID, such as `claude` or `oh-my-pi`. Run `openspec init --help` for the list.
+
+```bash
+mkdir webhook-demo
+cd webhook-demo
+git init
+openspec init --scope project --tools codex
+```
+
+Continue to [connect EGM](#connect-egm).
+
+### An existing project (brownfield)
+
+Open the existing repository root, not a new folder. Start with a clean working tree so later scope checks don't include unrelated edits.
+
+```bash
+git status --short
+git switch -c setup-egm
+```
+
+If `git status` printed files, save that work separately before continuing.
+
+- **No `openspec/` yet?** Run `openspec init --scope project --tools codex` with your agent's ID. Keep your current code, tests and build tools.
+- **Already using OpenSpec?** Keep `openspec/config.yaml`, `openspec/specs/` and active changes. Run `openspec list` and `openspec list --specs`. If you upgraded the CLI, inspect `openspec update --dry-run` before running `openspec update`. If `egm` is already linked, skip the next `preset add` command.
+
+Pick one small change. Run the project's existing tests first. Ask the agent to inspect the relevant code, tests and living specs, describe current behavior, and propose only the difference. Reuse existing capability paths. You don't need to document the whole application first.
+
+### Connect EGM
+
+Review the [Full](https://github.com/lutfi-zain/openspec-schema-egm/blob/v2.0.0/presets/egm.yaml) and [Lite](https://github.com/lutfi-zain/openspec-schema-egm/blob/v2.0.0/presets/egm-lite.yaml) instructions before linking. The first linked preset becomes the default for **new** changes. Existing changes keep their workflow. If you need to preserve a project's default, use [standalone Full](#install-standalone-full-instead) instead.
+
+```bash
+openspec preset add egm egm-lite https://github.com/lutfi-zain/openspec-schema-egm
+openspec instructions create --preset egm --json
+git status --short
+```
+
+Check that the JSON names preset `egm`, includes lifecycle actions and has no `lifecycleError`. Review the pinned `sha` in `openspec/config.yaml` and the generated skill files. **Commit setup before planning**, including in a brand-new repository: the verifier needs a real Git commit as its starting point.
+
+```bash
+git add openspec/config.yaml
+git diff --cached
+git status --short
+```
+
+Stage the generated skill files you reviewed with `git add <path>` (replace `<path>` with the actual path shown by Git). Once only the intended setup files are staged:
+
+```bash
+git commit -m "Configure OpenSpec and EGM"
+git rev-parse HEAD
+git status --short
+```
+
+Expect a commit ID and no pending files. Restart your coding agent so it sees the new skills.
+
+## Start with the OpenSpec router
+
+Send this to your coding agent, **not your shell**. In Codex use `$openspec` instead of `/openspec`. For an existing service, replace the example feature and change name throughout with your own.
+
+```text
+/openspec Propose add-webhook-delivery with --preset egm. Send an event to a
+webhook and retry once on HTTP 503. Check existing behavior and tests first.
+Review the design in fresh sessions. Show me the findings and reviewDigest.
+Stop before tasks or application code.
+```
+
+Check progress in your terminal with `openspec status --change add-webhook-delivery`. Look for `Preset: egm`. Tasks stay blocked until `review.md` exists. If fresh reviewers aren't available, stop rather than accepting self-review. Read the findings and [approve the exact review record](#2-review-approve-then-generate-tasks) before asking the agent to implement it. Ask separately to archive after you inspect the result:
 
 ```text
 /openspec Verify my approval for add-webhook-delivery, generate the reviewed tasks,
@@ -39,7 +116,7 @@ Both modes require a reviewed plan, human approval, tracked tasks and independen
 
 ## Setup
 
-Use Node.js ≥22.20, Git and a project-local `openspec/` in the implementation repository. Run `openspec init` there for a new project or `openspec update` to refresh installed skills after upgrading. Finish and commit setup before choosing the plan's Git base.
+The [quick start](#quick-start) uses a project-local `openspec/` directory and Git-hosted presets. The alternatives below are for older clients, offline work or developing this schema.
 
 | OpenSpec version | Workflow |
 | --- | --- |
@@ -52,13 +129,7 @@ Before linking presets, upgrade **everyone**, including agents and CI, to 2.4 or
 
 ### Install the verifier for either workflow
 
-Install the exact version from npm:
-
-```bash
-npm install --global openspec-schema-egm@2.0.0
-```
-
-Alternatively, from a trusted checkout of this revision:
+Follow [Install the tools once](#install-the-tools-once) for npm. Alternatively, from a trusted checkout of this revision:
 
 ```bash
 npm pack && npm install --global ./openspec-schema-egm-2.0.0.tgz
@@ -75,7 +146,7 @@ openspec preset add egm egm-lite ../openspec-schema-egm
 openspec instructions create --preset egm --json
 ```
 
-The first linked preset becomes the default. Select explicitly anyway. Local links track live edits and require the same directory layout. For a team, once the reviewed collection is available in Git, replace the folder argument with its trusted repository URL. Review the resolved `sha` and commit `openspec/config.yaml`. Linking a collection does not install its CLI.
+Local links track live edits and require the same directory layout. For a shared team setup, use the [Git URL](#connect-egm) instead.
 
 ### Install standalone Full instead
 
