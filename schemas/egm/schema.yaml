@@ -87,7 +87,7 @@ artifacts:
     instruction: |
       Preflight from the implementation repository root. Confirm command execution,
       repository access and local openspec/changes/<change> artifacts. Require installed
-      `openspec-schema-egm --version` to report exactly 2.0.0 before use. Never auto-download.
+      `openspec-schema-egm --version` to report exactly 2.0.1 before use. Never auto-download.
       Stop on missing capabilities, failed commands or lifecycle errors. Confirm each
       reviewer can read designated inputs in a fresh context without inherited chat,
       hidden briefings or prior reports. Require read-only reviewers separately:
@@ -150,7 +150,7 @@ artifacts:
     template: tasks.md
     instruction: |
       From the repository root require installed `openspec-schema-egm --version` to
-      report exactly 2.0.0. Never auto-download. Before writing tasks.md, run
+      report exactly 2.0.1. Never auto-download. Before writing tasks.md, run
       `openspec-schema-egm verify <change> --phase review`. Stop on any error.
       File presence alone does not establish approval.
       Copy every egm-plan task verbatim in order as `- [ ] X.Y Description; verify: criterion`
@@ -165,7 +165,7 @@ apply:
   tracks: tasks.md
   instruction: |
     From the implementation repository root require installed `openspec-schema-egm --version`
-    to report exactly 2.0.0 before use. Never auto-download. Stop on any missing tool,
+    to report exactly 2.0.1 before use. Never auto-download. Stop on any missing tool,
     failed check or lifecycle error. Before implementation or resuming work, run
     `openspec-schema-egm verify <change> --phase apply` for approval, task parity and
     Git scope. Account for committed changes since base, staged, unstaged and untracked

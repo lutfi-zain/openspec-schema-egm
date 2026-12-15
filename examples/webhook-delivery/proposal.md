@@ -3,7 +3,7 @@
 - Author: Elephant (example role)
 - Date: 2026-12-13 (example date)
 
-> Full example, synthetic evidence only. Run `node --test tests/example.test.js` from the repository root with dependencies installed. The test checks the local 2.0.0 CLI, creates a temporary Git repository and fills in the base and fingerprints there. Never reuse this review, approval or drift report for a real change.
+> Full example, synthetic evidence only. Run `node --test tests/example.test.js` from the repository root with dependencies installed. The test checks the local 2.0.1 CLI, creates a temporary Git repository and fills in the base and fingerprints there. Never reuse this review, approval or drift report for a real change.
 
 ## Why
 

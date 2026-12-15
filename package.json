@@ -1,6 +1,6 @@
 {
   "name": "openspec-schema-egm",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Elephant-Goldfish Model (EGM) schema, presets and review verifier for OpenSpec",
   "engines": {
     "node": ">=22.20.0"

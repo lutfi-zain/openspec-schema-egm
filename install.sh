@@ -29,5 +29,5 @@ fi
 # Piped or standalone script: use only the matching published package.
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-npm install --prefix "$tmp" --ignore-scripts --no-audit --no-fund --no-save openspec-schema-egm@2.0.0
+npm install --prefix "$tmp" --ignore-scripts --no-audit --no-fund --no-save openspec-schema-egm@2.0.1
 node "$tmp/node_modules/openspec-schema-egm/bin/cli.js" "$@"

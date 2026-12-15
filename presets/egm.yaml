@@ -2,7 +2,7 @@ schema: egm
 context: |
   Full EGM. Work from the implementation repository root in openspec/changes/<change>.
   Use only the trusted, installed openspec-schema-egm CLI. Before any fingerprint or
-  verify command, require openspec-schema-egm --version to return exactly 2.0.0.
+  verify command, require openspec-schema-egm --version to return exactly 2.0.1.
   Never download a replacement. Stop on missing tools, version mismatch, command
   failure, lifecycleError or missing expected hooks. Report the problem before further edits.
 
@@ -16,7 +16,7 @@ rules:
   review:
     - Record all ten isolated lenses per round. Require two consecutive clean rounds on the current inputs before requesting human approval.
   tasks:
-    - Run openspec-schema-egm --version and require 2.0.0, then run openspec-schema-egm verify <change> --phase review. Stop on failure before writing tasks.md.
+    - Run openspec-schema-egm --version and require 2.0.1, then run openspec-schema-egm verify <change> --phase review. Stop on failure before writing tasks.md.
     - Copy each reviewed task exactly once, in order, as an unchecked task.
 
 operations:
@@ -36,7 +36,7 @@ lifecycle:
       instructions: |
         Check active changes for overlap and confirm local Git, repository access,
         command execution and fresh, read-only reviewers with scoped artifact access.
-        Require the trusted installed openspec-schema-egm --version to report 2.0.0.
+        Require the trusted installed openspec-schema-egm --version to report 2.0.1.
         Stop on conflicts, missing capabilities or errors. Never substitute self-review.
     egm-scope:
       title: Establish review scope
@@ -47,13 +47,13 @@ lifecycle:
     egm-before-apply:
       title: Check approval, tasks and Git scope
       instructions: |
-        Require installed openspec-schema-egm --version to report 2.0.0, then run
+        Require installed openspec-schema-egm --version to report 2.0.1, then run
         openspec-schema-egm verify <change> --phase apply before starting or resuming.
         Stop before any implementation edit on mismatch or error.
     egm-drift:
       title: Check implementation against the approved plan
       instructions: |
-        Even on replay, require installed openspec-schema-egm --version to report 2.0.0,
+        Even on replay, require installed openspec-schema-egm --version to report 2.0.1,
         then run openspec-schema-egm verify <change> --phase apply. Stop on failure.
         Have a fresh independent reviewer compare the current diff and passing task
         results with every requirement, scenario and design decision. Record the
@@ -62,7 +62,7 @@ lifecycle:
     egm-before-archive:
       title: Validate delivery before syncing specs
       instructions: |
-        Require installed openspec-schema-egm --version to report 2.0.0, then run
+        Require installed openspec-schema-egm --version to report 2.0.1, then run
         openspec-schema-egm verify <change> --phase archive and
         openspec validate <change> --type change --strict. Stop on any mismatch,
         stale implementation evidence or error before syncing or moving anything.

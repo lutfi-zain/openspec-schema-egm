@@ -4,7 +4,7 @@
 
 ## Preflight
 
-1. Work from the implementation repository root. Substitute the kebab-case directory name under `openspec/changes/` for `<change>`. Require the installed `openspec-schema-egm --version` to report exactly `2.0.0`. Stop on missing tools, version mismatch or command failure. Never auto-download a verifier.
+1. Work from the implementation repository root. Substitute the kebab-case directory name under `openspec/changes/` for `<change>`. Require the installed `openspec-schema-egm --version` to report exactly `2.0.1`. Stop on missing tools, version mismatch or command failure. Never auto-download a verifier.
 2. Check `.openspec.yaml` for exactly one selector. `schema: egm` or `preset: egm` means `full`. Only `preset: egm-lite` means `lite`. Require delta specs unless Lite explicitly sets `skip_specs: true` for behavior-neutral work.
 3. Confirm that the coordinator can inspect the repository, run commands and write the report. For every lens, require a separate fresh context without inherited conversation and read-only access to its assigned material. Read-only access alone does not establish isolation. If unavailable, report **BLOCKED**. Same-context advice or an external handoff cannot substitute for independent review or human approval.
 

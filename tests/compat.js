@@ -85,7 +85,7 @@ test('standalone schema: plan in dependency order, track tasks and archive all d
   const version = openspec('--version').trim();
   t.diagnostic(`OpenSpec ${version}`);
   if (process.env.EXPECTED_OPENSPEC_VERSION) assert.equal(version, process.env.EXPECTED_OPENSPEC_VERSION);
-  assert.equal(run(process.execPath, cli, '--version').trim(), '2.0.0');
+  assert.equal(run(process.execPath, cli, '--version').trim(), '2.0.1');
   run(process.execPath, cli);
   assert.equal(json('schema', 'which', 'egm').source, 'project');
   assert.equal(json('schema', 'validate', 'egm').valid, true);

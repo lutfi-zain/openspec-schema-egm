@@ -27,7 +27,7 @@ test('Full webhook example: review, apply, run the planned check, then verify ar
     assert.partialDeepStrictEqual(result, { ok: true, change, mode: 'full', phase, digest, reviewDigest });
   }
 
-  assert.match(egm('--version'), /^(?:openspec-schema-egm )?v?2\.0\.0$/);
+  assert.match(egm('--version'), /^(?:openspec-schema-egm )?v?2\.0\.1$/);
   git('init', '--quiet');
   const base = git(
     '-c',

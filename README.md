@@ -6,7 +6,7 @@
 
 OpenSpec checks that `review.md` exists. This project checks what it records before you turn a design into implementation tasks. The author (Elephant) plans with project context. Fresh reviewers (Goldfish) challenge the plan, and a human decides whether to approve it.
 
-These instructions target `openspec-schema-egm@2.0.0`. See the [webhook example](https://github.com/lutfi-zain/openspec-schema-egm/tree/main/examples/webhook-delivery) and [research and review decisions](RESEARCH.md).
+These instructions target `openspec-schema-egm@2.0.1`. See the [webhook example](https://github.com/lutfi-zain/openspec-schema-egm/tree/main/examples/webhook-delivery) and [research and review decisions](RESEARCH.md).
 
 ## Quick start
 
@@ -19,12 +19,12 @@ You need Git, Node.js 22.20 or newer, npm, and a coding agent that can run comma
 ```bash
 git --version
 node --version
-npm install --global @fission-ai/openspec@2.4.1 openspec-schema-egm@2.0.0
+npm install --global @fission-ai/openspec@2.4.1 openspec-schema-egm@2.0.1
 openspec --version
 openspec-schema-egm --version
 ```
 
-Expect `2.4.1` and `2.0.0`, respectively. If your team pins another OpenSpec version, check [compatibility](#setup) before upgrading. Everyone using presets, including CI, needs OpenSpec 2.4+. If you can't upgrade, use [standalone Full](#install-standalone-full-instead).
+Expect `2.4.1` and `2.0.1`, respectively. If your team pins another OpenSpec version, check [compatibility](#setup) before upgrading. Everyone using presets, including CI, needs OpenSpec 2.4+. If you can't upgrade, use [standalone Full](#install-standalone-full-instead).
 
 ### A new project
 
@@ -57,7 +57,7 @@ Pick one small change. Run the project's existing tests first. Ask the agent to 
 
 ### Connect EGM
 
-Review the [Full](https://github.com/lutfi-zain/openspec-schema-egm/blob/v2.0.0/presets/egm.yaml) and [Lite](https://github.com/lutfi-zain/openspec-schema-egm/blob/v2.0.0/presets/egm-lite.yaml) instructions before linking. The first linked preset becomes the default for **new** changes. Existing changes keep their workflow. If you need to preserve a project's default, use [standalone Full](#install-standalone-full-instead) instead.
+Review the [Full](https://github.com/lutfi-zain/openspec-schema-egm/blob/v2.0.1/presets/egm.yaml) and [Lite](https://github.com/lutfi-zain/openspec-schema-egm/blob/v2.0.1/presets/egm-lite.yaml) instructions before linking. The first linked preset becomes the default for **new** changes. Existing changes keep their workflow. If you need to preserve a project's default, use [standalone Full](#install-standalone-full-instead) instead.
 
 ```bash
 openspec preset add egm egm-lite https://github.com/lutfi-zain/openspec-schema-egm
@@ -132,10 +132,10 @@ Before linking presets, upgrade **everyone**, including agents and CI, to 2.4 or
 Follow [Install the tools once](#install-the-tools-once) for npm. Alternatively, from a trusted checkout of this revision:
 
 ```bash
-npm pack && npm install --global ./openspec-schema-egm-2.0.0.tgz
+npm pack && npm install --global ./openspec-schema-egm-2.0.1.tgz
 ```
 
-Use that installation on `PATH`. Check the executable's origin first: old installers can interpret even `--version` as an install. Before running any commands below, require `openspec-schema-egm --version` to print exactly `2.0.0`. Stop on missing tools, mismatch or any error. Never let `npx` fetch a verifier on demand.
+Use that installation on `PATH`. Check the executable's origin first: old installers can interpret even `--version` as an install. Before running any commands below, require `openspec-schema-egm --version` to print exactly `2.0.1`. Stop on missing tools, mismatch or any error. Never let `npx` fetch a verifier on demand.
 
 ### Link local presets (OpenSpec 2.4+)
 
@@ -214,7 +214,7 @@ Run independently on the intended revision while the change is still active. Use
 ```bash
 set -euo pipefail
 change=add-webhook-delivery
-test "$(openspec-schema-egm --version)" = 2.0.0
+test "$(openspec-schema-egm --version)" = 2.0.1
 openspec validate "$change" --type change --strict
 openspec-schema-egm verify "$change" --phase archive --json
 ```

@@ -1,6 +1,6 @@
 # Implementation tasks
 
-Before creating `tasks.md` in either Full or Lite, work from the implementation repository root. Replace `<change>` with the kebab-case directory name under `openspec/changes/`. Require the installed `openspec-schema-egm --version` to report exactly `2.0.0`. Never auto-download a verifier. Stop on a missing tool, version mismatch or failed command.
+Before creating `tasks.md` in either Full or Lite, work from the implementation repository root. Replace `<change>` with the kebab-case directory name under `openspec/changes/`. Require the installed `openspec-schema-egm --version` to report exactly `2.0.1`. Never auto-download a verifier. Stop on a missing tool, version mismatch or failed command.
 
 Run `openspec-schema-egm verify <change> --phase review` to check the current review and explicit human approval. Then replace the example below with the exact ordered `tasks` strings from the single `egm-plan` block in `design.md`. Prefix each with `- [ ] ` at column one. Keep every ID, description and `; verify: ` criterion unchanged on one line. Use no other checkboxes. Every group must include its tests and documentation. If the plan needs changes, return to design, independent review and human approval.
 
